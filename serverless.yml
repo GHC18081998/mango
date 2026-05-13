@@ -1,0 +1,85 @@
+service: foody-serverless
+
+frameworkVersion: '3'
+
+# Native dotenv loading (useful in v3.26+)
+useDotenv: true
+
+provider:
+  name: aws
+  # Updated to Node.js 20.x (Recommended LTS for 2026)
+  runtime: nodejs20.x
+  region: us-east-1
+  stage: ${opt:stage, 'dev'}
+  memorySize: 512
+  timeout: 30
+  environment:
+    # Adding "" as a fallback prevents the "Value not found" error
+    MONGODB_URL: ${env:MONGODB_URL, ""}
+    JWT_SECRET: ${env:JWT_SECRET, ""}
+    FRONTEND_URL: ${env:FRONTEND_URL, ""}
+    SMTP_USER: ${env:SMTP_USER, ""}
+    SMTP_PASS: ${env:SMTP_PASS, ""}
+    SMTP_HOST: ${env:SMTP_HOST, ""}
+    SMTP_PORT: ${env:SMTP_PORT, ""}
+    USE_TEST_MAIL: ${env:USE_TEST_MAIL, ""}
+    TEST_EMAIL: ${env:TEST_EMAIL, ""}
+    RAZORPAY_KEY_ID: ${env:RAZORPAY_KEY_ID, ""}
+    RAZORPAY_KEY_SECRET: ${env:RAZORPAY_KEY_SECRET, ""}
+    CLOUDINARY_CLOUD_NAME: ${env:CLOUDINARY_CLOUD_NAME, ""}
+    CLOUDINARY_API_KEY: ${env:CLOUDINARY_API_KEY, ""}
+    CLOUDINARY_API_SECRET: ${env:CLOUDINARY_API_SECRET, ""}
+    S3_BUCKET_NAME: ${env:S3_BUCKET_NAME, ""}
+    NODE_ENV: ${env:NODE_ENV, "development"}
+    MY_AWS_REGION: ${env:MY_AWS_REGION, "us-east-1"}
+  
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - s3:GetObject
+            - s3:PutObject
+            - s3:DeleteObject
+            - s3:ListBucket
+          Resource:
+            - arn:aws:s3:::foody-serverless-uploads
+            - arn:aws:s3:::foody-serverless-uploads/*
+        - Effect: Allow
+          Action:
+            - logs:CreateLogGroup
+            - logs:CreateLogStream
+            - logs:PutLogEvents
+          Resource: '*'
+
+plugins:
+  # Order is critical: dotenv must come before offline
+  - serverless-dotenv-plugin
+  - serverless-offline
+
+custom:
+  dotenv:
+    # Explicitly point to your .env file
+    path: ./backend/.env
+    logging: true
+  serverless-offline:
+    httpPort: 3000
+    host: 0.0.0.0
+    noPrependStageInUrl: true
+    lambdaPort: 3002
+    requestTimeout: 60000
+
+package:
+  individually: false
+  excludeDevDependencies: true 
+  patterns:
+    - '!frontend/**'
+    - '!.git/**'
+    - '*.md'
+    - scripts/**
+
+functions:
+  app:
+    handler: index.handler
+    events:
+      - httpApi: '*'
